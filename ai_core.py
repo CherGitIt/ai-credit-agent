@@ -43,6 +43,35 @@ def ask_claude(
     return response.json()["content"][0]["text"]
 
 
+def invoke_with_tools(
+    messages: list,
+    creds: dict,
+    access_token: str,
+    deployment_id: str,
+    tools: list,
+    max_tokens: int = 512,
+) -> dict:
+    """Like ask_claude, but returns the full raw response instead of just
+    the text — needed so the caller can see whether the model asked to use
+    a tool (stop_reason == 'tool_use') and inspect which one."""
+    response = requests.post(
+        f"{creds['serviceurls']['AI_API_URL']}/v2/inference/deployments/{deployment_id}/invoke",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "AI-Resource-Group": "default",
+            "Content-Type": "application/json"
+        },
+        json={
+            "anthropic_version": "bedrock-2023-05-31",
+            "max_tokens": max_tokens,
+            "tools": tools,
+            "messages": messages
+        }
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def list_deployments(creds: dict, access_token: str) -> list:
     list_resp = requests.get(
         f"{creds['serviceurls']['AI_API_URL']}/v2/lm/deployments",

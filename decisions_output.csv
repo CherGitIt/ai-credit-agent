@@ -1,0 +1,91 @@
+order_id,customer_id,reply
+SO0700004,C10002,"Decision: RELEASE
+Confidence: Medium
+Reason: The new order would bring exposure to $106,414 (88.7% of the $120,000 limit), which remains within the approved credit limit, and the customer's payment history shows only minimal lateness (1 day average, 1 day worst case) with no disputed items or overdue balances. The caution is noted given the customer is relatively new (since May 2026), there is one other order also on hold, and utilization would be high, so close monitoring is warranted post-release."
+SO0700010,C10011,"Decision: HOLD
+Confidence: High
+Reason: The customer is already significantly over their $290,000 credit limit at $319,676 current exposure, and releasing this order would push exposure to $351,529 — 21% above the limit — with $87,192 in 90+ day overdue balances and an 81% late payment rate indicating a high-risk payment profile. Despite the $41,527 disputed duplicate invoice, even adjusting for this the customer remains over-limit with a concerning ageing profile that does not support releasing additional credit."
+SO0700028,C10032,"Decision: RELEASE
+Confidence: High
+Reason: The order was blocked for a pricing reason, not a credit reason, and the customer's credit profile is strong — LOW risk, excellent payment history (average 1.7 days early, worst case only 3 days late), no disputed items, and the new exposure of $355,563 remains well within the $600,000 credit limit at ~59% utilization. Assuming the pricing issue has been reviewed and resolved or is within acceptable parameters, there is no credit justification to hold this order."
+SO0700029,C10017,"Decision: RELEASE
+Confidence: High
+Reason: Post-release exposure of $339,727 remains well within the $575,000 credit limit (59% utilization), and the customer demonstrates excellent payment behavior with an average of 2 days early, a worst-case delay of only 3 days, and no overdue balances beyond 30 days. The $30,439 disputed amount (short delivery) is a legitimate operational issue rather than a payment risk indicator, and the customer's LOW risk classification and consistent history since 2020 further support release."
+SO0700008,C10028,"Decision: HOLD
+Confidence: High
+Reason: The customer carries a HIGH internal risk rating with $130,166 (over 52% of current exposure) aged 90+ days, indicating seriously delinquent debt that poses significant collection risk. Despite the new order keeping exposure technically within the $250,000 limit at $245,000, the severely overdue ageing profile and an 80% late payment rate make releasing additional credit imprudent until the outstanding balances—particularly the 90+ day portion—are substantially resolved."
+SO0700013,C10038,"Decision: RELEASE
+Confidence: Medium
+Reason: The new order value is modest ($4,357) and post-release exposure of $260,981 remains well within the $320,000 credit limit (81.6% utilization), with no 60+ day overdue balances. However, the 100% late payment history and two significant unresolved rebate disputes ($92,497 combined) warrant monitoring, and the delivery block reason should be confirmed as administrative rather than a deeper credit concern."
+SO0700017,C10006,"Decision: RELEASE
+Confidence: High
+Reason: The new order would bring total exposure to $81,822, which is well within the $205,000 credit limit at only 40% utilization, and while the customer has a 100% late payment rate, the single historical invoice was only 6 days late with no disputed items or overdue balances outstanding."
+SO0700015,C10012,"Decision: RELEASE
+Confidence: Medium
+Reason: The customer has a LOW internal risk class, no disputed items, no 90+ day overdue balances, and the new exposure of $337,628 would remain just within the $340,000 credit limit. Although the payment history shows chronic lateness (93% late, averaging ~12 days past due), the worst case is only 20 days late and all obligations are being met, making a release reasonable with close monitoring."
+SO0700007,C10054,"Decision: RELEASE
+Confidence: High
+Reason: The new order would bring exposure to $251,850, which remains well within the $345,000 credit limit (73% utilization), and the customer presents a low risk profile with no overdue balances, no disputed items, and a strong payment history averaging slightly early with a worst-case lateness of only 3 days."
+SO0700024,C10005,"Decision: RELEASE
+Confidence: High
+Reason: The new order would bring exposure to $291,841, well within the $450,000 credit limit with substantial headroom remaining. The customer has a LOW risk rating, no disputed items, no overdue balances beyond 30 days, and an excellent payment history averaging 1.6 days early with a worst-case delay of only 3 days."
+SO0700019,C10049,"Decision: HOLD
+Confidence: High
+Reason: The customer is already at 98% of their credit limit ($240,308 of $245,000), and releasing this order would push exposure to $272,337, exceeding the limit by $27,337. Compounding this, the customer has a poor payment history (86% late, average 10.2 days late) with $123,034 significantly overdue at 90+ days, indicating elevated collection risk that does not justify a limit exception."
+SO0700020,C10055,"Decision: RELEASE
+Confidence: High
+Reason: Halloway Electronics has a LOW internal risk rating, an excellent payment history (average 1.8 days early, worst case only 3 days late, no disputes), and the new order would bring exposure to $256,548 — well within the $495,000 credit limit at just 52% utilization. The credit block appears to be a routine system trigger rather than indicative of genuine credit risk."
+SO0700002,C10062,"Decision: HOLD
+Confidence: High
+Reason: The customer has $85,150 overdue at 60 days and $45,000 overdue at 90+ days, totaling $130,150 in past-due balances, indicating a serious pattern of delinquency beyond their NET30 terms. Although releasing the order would keep exposure within the credit limit, the significant aged overdue amounts — particularly the 90+ day bucket — and a 100% late payment history with an average of nearly 30 days late justify holding the order until the overdue balances are resolved."
+SO0700012,C10055,"Decision: RELEASE
+Confidence: High
+Reason: Halloway Electronics has a LOW internal risk rating, an excellent payment history (averaging 1.8 days early with a worst-case of only 3 days late), and no overdue or disputed items. Releasing this order would bring exposure to $291,941, which remains well within the $495,000 credit limit at ~59% utilization, presenting no material credit risk."
+SO0700018,C10024,"Decision: HOLD
+Confidence: Medium
+Reason: While the new exposure of $123,980 remains within the $155,000 credit limit, the customer has a poor payment history (96% late, averaging 12.7 days past due) and $25,702 in disputed invoices (price discrepancy), which introduces meaningful collection risk and inflates effective exposure closer to the limit. It would be prudent to resolve the dispute and obtain commitment on overdue patterns before releasing further credit."
+SO0700005,C10003,"Decision: HOLD
+Confidence: High
+Reason: Releasing this order would push exposure to $161,296, exceeding the $155,000 credit limit by $6,296 (4.1% over limit), with no headroom to absorb the new order. Compounding this, the customer has a poor payment track record — 96% of invoices paid late with an average latency of 11.2 days — and a significant $97,197 balance already sitting in the 30-day aging bucket, indicating elevated collection risk."
+SO0700011,C10051,"Decision: RELEASE
+Confidence: High
+Reason: The new order would bring exposure to $230,006, well within the $365,000 credit limit (63% utilization), and the customer demonstrates strong payment behavior with an average of 1.6 days early and a worst-case delay of only 2 days. The disputed $16,941 item is modest and does not materially alter the risk profile given the low internal risk classification and clean ageing buckets."
+SO0700009,C10014,"Decision: HOLD
+Confidence: Medium
+Reason: The current open items show $369,456 in the ""Current"" bucket, which already exceeds the $410,000 credit limit when combined with the new order, suggesting the exposure data and open items may be inconsistent and warrant review; additionally, 85% of invoices are paid late (average 10.7 days, worst case 32 days on NET60 terms), indicating a pattern of slow payment that justifies caution. The discrepancy between the stated current exposure ($291,100) and the open items balance ($369,456) should be resolved before releasing the order."
+SO0700023,C10029,"Decision: RELEASE
+Confidence: Medium
+Reason: Post-release exposure of $266,419 remains comfortably within the $385,000 credit limit (69% utilization), and there are no overdue balances beyond 30 days, suggesting manageable credit risk despite the customer's poor payment history (88% late, avg. 11.7 days late). The $29,678 disputed amount warrants monitoring, but the relatively small order value and absence of seriously aged debt support releasing this order."
+SO0700016,C10055,"Decision: RELEASE
+Confidence: High
+Reason: Halloway Electronics presents a strong credit profile with LOW internal risk classification, all current receivables with zero overdue amounts, and an excellent payment history averaging 1.8 days early. Releasing this order would bring exposure to $398,044, which remains comfortably within the $495,000 credit limit at 80% utilization."
+SO0700006,C10026,"Decision: RELEASE
+Confidence: High
+Reason: The customer has a strong payment profile with an average of 0.9 days early, no disputed items, and a worst-case lateness of only 3 days, indicating reliable payment behavior. Post-release exposure of $234,135 remains well within the $400,000 credit limit (58.5% utilization), and the ageing profile shows no overdue balances beyond 30 days, with the 30-day bucket still within NET45 terms."
+SO0700001,C10030,"Decision: HOLD
+Confidence: Medium
+Reason: The customer is already over their credit limit ($381,600 vs. $360,000 limit), and releasing this order would increase the overrun to $414,000 — 15% above the limit. While the payment history shows no severely late payments (worst case 20 days late) and all open items are current, the significant disputed balances ($53,588 total) and the fact that 92% of invoices are paid late warrant caution until the credit limit is restored or disputes are resolved."
+SO0700030,C10037,"Decision: HOLD
+Confidence: High
+Reason: Releasing this order would push exposure to $211,961, exceeding the $185,000 credit limit by ~$27,000 (roughly 14% over limit), and the customer's HIGH risk classification combined with a poor payment history (83% late, averaging 19.3 days past due) and $23,364 in 90+ day overdue balances do not justify an exception. The risk profile provides no mitigating factors to support overriding the credit block."
+SO0700026,C10061,"Decision: HOLD
+Confidence: Medium
+Reason: The customer has a poor payment history with 83% of invoices paid late and a significant $49,450 balance overdue 90+ days, indicating chronic late payment behavior that poses a meaningful collection risk. While the new order would keep exposure within the credit limit ($159,738 vs. $210,000), the aged delinquency warrants resolution before extending additional credit."
+SO0700022,C10069,"Decision: HOLD
+Confidence: High
+Reason: Releasing this order would push exposure to $261,830, exceeding the $205,000 credit limit by nearly 28%, and the customer presents elevated risk with 89% of invoices paid late, an active dispute of ~$23,933 (rebate not applied), and $94,149 already aging into the 30-day bucket against NET60 terms. Until the disputed amount is resolved and the existing balance is reduced to bring exposure within the approved limit, releasing the order is not advisable."
+SO0700021,C10045,"Decision: HOLD
+Confidence: Medium
+Reason: The order was blocked due to a PRICING issue, which must be resolved before release regardless of credit considerations; additionally, the customer carries a HIGH internal risk classification with a consistently poor payment history (100% late, averaging 31 days past due with $11,113 aged 90+ days), warranting caution even though the post-release exposure of $187,694 would remain within the $205,000 credit limit."
+SO0700027,C10050,"Decision: RELEASE
+Confidence: High
+Reason: The customer has zero current exposure and the new order of $1,129 represents less than 2% of their $60,000 credit limit, posing negligible financial risk. Although 100% of payments have been late, the delays are minor (average 6.2 days, worst case 9 days) and well within acceptable tolerance for a LOW risk-rated customer with a clean balance sheet."
+SO0700003,C10053,"Decision: RELEASE
+Confidence: Medium
+Reason: Jessop Home Systems is a low-risk, long-standing customer with an excellent payment history (averaging 1.2 days *early*, worst-case only 3 days late, no disputes), and the $12,000 order represents a modest incremental over-limit exposure ($66,000, ~11% above limit) with all open items current. The strong payment behavior and clean ageing profile justify releasing this order, though a credit limit review would be advisable given the persistent over-limit position."
+SO0700025,C10023,"Decision: HOLD
+Confidence: High
+Reason: Releasing this order would push exposure to $336,806, exceeding the $305,000 credit limit by over $31,000 (an 11% breach), and the customer's risk profile does not justify an exception — they are internally rated HIGH risk, have 93% late payment history averaging nearly 11 days past due, and carry $120,778 in invoices 90+ days overdue with no current balance, suggesting persistent payment delays rather than timing issues."
+SO0700014,C10002,"Decision: RELEASE
+Confidence: Medium
+Reason: The new order would bring exposure to $58,850, well within the $120,000 credit limit at only 49% utilization, and the payment history shows only a marginal 1-day average lateness with no disputed items or aged balances. However, confidence is tempered by the very limited payment history (1 invoice), the customer being relatively new (since May 2026), and the existence of another order currently on hold that warrants monitoring."
