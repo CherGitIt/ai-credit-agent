@@ -1,8 +1,15 @@
+# Get a RELEASE/HOLD decision for one blocked order. Still the only
+# single-order script that calls the model. Updated to use
+# build_prompt.build_context/build_chain (structured CreditDecision output)
+# instead of the old build_prompt(customer_id, order) -> str + ask_claude().
+
 import argparse
+
 import ai_core as ai
 import customer_lookup as cl
 import display
-from build_prompt import build_prompt
+from build_prompt import build_chain, build_context
+from langchain_adapter import AICoreClaudeChat
 
 DEPLOYMENT_ID = "da553be0bd4b88ef"
 
@@ -26,10 +33,15 @@ def decide(order_id: str, customer_id: str | None, show_facts: bool):
 
     creds = ai.load_credentials()
     access_token = ai.get_access_token(creds)
-    prompt = build_prompt(customer_id, order)
-    reply = ai.ask_claude(prompt, creds, access_token, DEPLOYMENT_ID, max_tokens=150)
+    # 150 was enough for the old free-text reply, but a structured tool call
+    # has to fit order_id + decision + confidence + reason inside the token
+    # budget too, or it gets cut off mid-JSON before "reason" finishes.
+    llm = AICoreClaudeChat(creds=creds, access_token=access_token, deployment_id=DEPLOYMENT_ID, max_tokens=400)
 
-    display.print_decision(reply)
+    context = build_context(customer_id, order)
+    decision = build_chain(llm).invoke(context)
+
+    display.print_decision(decision)
 
 
 if __name__ == "__main__":

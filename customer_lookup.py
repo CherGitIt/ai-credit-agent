@@ -1,14 +1,26 @@
+# Loads customer/credit/order data and exposes lookup functions used by
+# main.py, decide.py, agent_decide.py, and batch_decisions.py. Which dataset
+# gets loaded is controlled by DEFAULT_DATASET below ("A" or "B") — edit
+# that line and re-run to switch. A CREDIT_DATA_SET environment variable,
+# if set, overrides it (handy for scripting later, but not required).
+
 import argparse
+import os
+
 import pandas as pd
 
-DATA_DIR = "Resources/Set A"
+DEFAULT_DATASET = "B"  # <-- change to "A" to switch datasets, then re-run
 
-customers = pd.read_csv(f"{DATA_DIR}/set_a_customers.csv")
-credit_master = pd.read_csv(f"{DATA_DIR}/set_a_credit_master.csv")
-credit_bureau = pd.read_csv(f"{DATA_DIR}/set_a_credit_bureau.csv")
-open_items = pd.read_csv(f"{DATA_DIR}/set_a_open_items.csv", parse_dates=["invoice_date", "due_date"])
-payment_history = pd.read_csv(f"{DATA_DIR}/set_a_payment_history.csv", parse_dates=["due_date", "cleared_date"])
-blocked_orders = pd.read_csv(f"{DATA_DIR}/set_a_blocked_orders.csv", parse_dates=["order_date", "requested_delivery_date"])
+DATASET = os.environ.get("CREDIT_DATA_SET", DEFAULT_DATASET).strip().upper()
+DATA_DIR = f"Resources/Set {DATASET}"
+PREFIX = f"set_{DATASET.lower()}"
+
+customers = pd.read_csv(f"{DATA_DIR}/{PREFIX}_customers.csv")
+credit_master = pd.read_csv(f"{DATA_DIR}/{PREFIX}_credit_master.csv")
+credit_bureau = pd.read_csv(f"{DATA_DIR}/{PREFIX}_credit_bureau.csv")
+open_items = pd.read_csv(f"{DATA_DIR}/{PREFIX}_open_items.csv", parse_dates=["invoice_date", "due_date"])
+payment_history = pd.read_csv(f"{DATA_DIR}/{PREFIX}_payment_history.csv", parse_dates=["due_date", "cleared_date"])
+blocked_orders = pd.read_csv(f"{DATA_DIR}/{PREFIX}_blocked_orders.csv", parse_dates=["order_date", "requested_delivery_date"])
 
 
 def _first_match(df, customer_id):
@@ -111,6 +123,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     as_of = pd.Timestamp(args.as_of) if args.as_of else pd.Timestamp.today()
-    print(f"--- Profile for {args.customer_id} (as of {as_of.date()}) ---")
+    print(f"--- Profile for {args.customer_id} (as of {as_of.date()}, dataset {DATASET}) ---")
     for key, value in full_profile(args.customer_id, as_of).items():
         print(f"{key}: {value}")

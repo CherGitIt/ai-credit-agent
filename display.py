@@ -1,3 +1,7 @@
+# Formatting helpers, no API calls. print_customer_profile and
+# print_order_details are unchanged; print_decision now takes a
+# CreditDecision object (structured output) instead of a raw text reply.
+
 import customer_lookup as cl
 
 
@@ -74,7 +78,9 @@ def print_order_details(customer_id: str, order: dict):
               f"{behavior['pct_paid_late']:.0f}% paid late, worst case {behavior['worst_days_late']} days late.")
 
 
-def print_decision(reply: str):
-    """Prints a model reply. Just a formatting wrapper, kept here so both
-    decide.py and batch_decisions.py can print consistently if wanted."""
-    print("Decision:", reply)
+def print_decision(decision) -> None:
+    """Prints a CreditDecision (see schemas.py). Kept here so decide.py and
+    batch_decisions.py can print consistently."""
+    print(f"Decision: {decision.decision}")
+    print(f"Confidence: {decision.confidence}")
+    print(f"Reason: {decision.reason}")

@@ -1,7 +1,41 @@
+# Builds the credit-decision prompt for one blocked order. Fact-gathering
+# and null-handling logic is unchanged from the original — only the
+# templating and output mechanism changed: this now returns a
+# ChatPromptTemplate + a chain that forces the model to return a
+# CreditDecision object instead of free text we'd have to parse ourselves.
+
 import customer_lookup as cl
+from langchain_core.prompts import ChatPromptTemplate
+
+from schemas import CreditDecision
+
+DECISION_PROMPT = ChatPromptTemplate.from_template("""\
+You are a credit analyst deciding whether to RELEASE or HOLD a blocked sales order.
+
+Customer: {name} ({customer_id}), {industry} industry, {country}.
+Customer since: {customer_since}. Payment terms: {payment_terms}. Internal risk class: {risk_class}.
+
+{limit_text}
+
+Open items ageing (as of order date {order_date}):
+  {ageing_text}
+
+Disputed items: {disputes_text}
+
+Payment history: {behavior_text}
+
+{other_holds_text}
+
+New order: {order_id}, value ${order_value:,.0f}, requested delivery {requested_delivery_date}.{exposure_after_text}
+Order was blocked for reason: {block_type}.
+
+Should this order be RELEASED or HELD?""")
 
 
-def build_prompt(customer_id: str, order: dict) -> str:
+def build_context(customer_id: str, order: dict) -> dict:
+    """Gathers every fact the prompt needs and returns them as a flat dict
+    ready to feed into DECISION_PROMPT. Same fact-gathering and null
+    handling as the original build_prompt — only the output shape changed."""
     identity = cl.who_is(customer_id)
     if identity is None:
         raise ValueError(f"No customer record found for {customer_id} — cannot build a prompt.")
@@ -11,9 +45,6 @@ def build_prompt(customer_id: str, order: dict) -> str:
     ageing = cl.open_items_ageing(customer_id, order["order_date"])
     behavior = cl.payment_behavior(customer_id)
     orders_on_hold = cl.blocked_orders_for(customer_id)
-
-    # --- Handle each "unknown" case explicitly, rather than letting it
-    # silently look like good news to the model. ---
 
     if limit is None or exposure is None:
         limit_text = "No credit limit or exposure record found for this customer — treat as unassessed, not as low-risk."
@@ -50,28 +81,31 @@ def build_prompt(customer_id: str, order: dict) -> str:
         if other_holds else "No other orders currently on hold for this customer."
     )
 
-    prompt = f"""You are a credit analyst deciding whether to RELEASE or HOLD a blocked sales order.
+    return {
+        "name": identity["name"],
+        "customer_id": customer_id,
+        "industry": identity["industry"],
+        "country": identity["country"],
+        "customer_since": identity["customer_since"],
+        "payment_terms": identity["payment_terms"],
+        "risk_class": identity["risk_class"],
+        "limit_text": limit_text,
+        "exposure_after_text": exposure_after_text,
+        "order_date": order["order_date"].date(),
+        "ageing_text": ageing_text,
+        "disputes_text": disputes_text,
+        "behavior_text": behavior_text,
+        "other_holds_text": other_holds_text,
+        "order_id": order["order_id"],
+        "order_value": order["order_value"],
+        "requested_delivery_date": order["requested_delivery_date"].date(),
+        "block_type": order["block_type"],
+    }
 
-Customer: {identity['name']} ({customer_id}), {identity['industry']} industry, {identity['country']}.
-Customer since: {identity['customer_since']}. Payment terms: {identity['payment_terms']}. Internal risk class: {identity['risk_class']}.
 
-{limit_text}
-
-Open items ageing (as of order date {order['order_date'].date()}):
-  {ageing_text}
-
-Disputed items: {disputes_text}
-
-Payment history: {behavior_text}
-
-{other_holds_text}
-
-New order: {order['order_id']}, value ${order['order_value']:,.0f}, requested delivery {order['requested_delivery_date'].date()}.{exposure_after_text}
-Order was blocked for reason: {order['block_type']}.
-
-Should this order be RELEASED or HELD? Reply in this exact format:
-Decision: <RELEASE or HOLD>
-Confidence: <High, Medium, or Low>
-Reason: <one or two sentences>"""
-
-    return prompt
+def build_chain(llm):
+    """DECISION_PROMPT piped into the model with output forced into a
+    CreditDecision (point 4: structured output instead of text parsing).
+    Usage: build_chain(llm).invoke(build_context(customer_id, order))
+    For batch_decisions.py: build_chain(llm).batch([build_context(...) for order in ...])"""
+    return DECISION_PROMPT | llm.with_structured_output(CreditDecision)

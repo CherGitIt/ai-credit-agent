@@ -1,150 +1,118 @@
+# Lets the model investigate a customer and decide on blocked orders itself,
+# calling tools as it goes. Same CLI and behaviour as before, but the
+# hand-rolled round-by-round tool loop, manual JSON tool schemas, and
+# manual tool_result formatting are now handled by LangGraph's prebuilt
+# ReAct agent, and the final answer is a structured CreditDecision /
+# CreditDecisions object instead of free text.
+
 import argparse
-import json
+
 import pandas as pd
+from langchain_core.tools import tool
+from langgraph.prebuilt import create_react_agent
 
 import ai_core as ai
 import customer_lookup as cl
+from langchain_adapter import AICoreClaudeChat
+from schemas import CreditDecision, CreditDecisions
 
 DEPLOYMENT_ID = "da553be0bd4b88ef"
-MAX_ROUNDS = 8
-
-# --- Tool descriptions, sent to the model so it knows these six functions
-# exist and what each one is for. Every tool only needs customer_id, except
-# open_items_ageing which also takes an optional as_of date — needed because
-# the model, not our code, decides which order's date it's aging against. ---
-
-TOOLS = [
-    {
-        "name": "who_is",
-        "description": "Returns the customer's identity: name, industry, country, customer-since date, internal risk class, and payment terms. Returns null if the customer_id does not exist.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"customer_id": {"type": "string"}},
-            "required": ["customer_id"],
-        },
-    },
-    {
-        "name": "credit_limit",
-        "description": "Returns the customer's credit limit as a number. Returns null (not 0) if there is no credit record on file — a missing record must not be read as zero risk.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"customer_id": {"type": "string"}},
-            "required": ["customer_id"],
-        },
-    },
-    {
-        "name": "current_exposure",
-        "description": "Returns how much the customer currently owes, including unbilled orders. Returns null (not 0) if there is no credit record on file.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"customer_id": {"type": "string"}},
-            "required": ["customer_id"],
-        },
-    },
-    {
-        "name": "open_items_ageing",
-        "description": "Returns the customer's unpaid invoices grouped into current/30/60/90+ day buckets, plus any disputed items. Real zeros mean the customer genuinely owes nothing overdue — this is never null. Optionally takes as_of (a date, e.g. an order's order_date) to age against — defaults to today if not given.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "customer_id": {"type": "string"},
-                "as_of": {"type": "string", "description": "Optional date (YYYY-MM-DD) to age open items against, e.g. a specific order's date."},
-            },
-            "required": ["customer_id"],
-        },
-    },
-    {
-        "name": "payment_behavior",
-        "description": "Returns the customer's payment track record: number of invoices, average days late, percent paid late, worst case days late. Returns null if there is no payment history at all — treat null as unproven, never as a good or clean record.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"customer_id": {"type": "string"}},
-            "required": ["customer_id"],
-        },
-    },
-    {
-        "name": "blocked_orders_for",
-        "description": "Returns a list of every order currently on hold for this customer, with each order's id, value, block reason, and dates. Use this to discover what's on hold when you haven't been given a specific order. An empty list means nothing is on hold — this is never null.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"customer_id": {"type": "string"}},
-            "required": ["customer_id"],
-        },
-    },
-]
+MAX_ROUNDS = 8  # -> passed as recursion_limit below
 
 
-def _jsonable(value):
-    """Recursively convert pandas Timestamps (not JSON-serializable) to strings."""
-    if isinstance(value, pd.Timestamp):
-        return value.date().isoformat()
-    if isinstance(value, dict):
-        return {k: _jsonable(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_jsonable(v) for v in value]
-    return value
+# --- Tools: thin wrappers around customer_lookup.py. @tool generates the
+# JSON schema the model sees from the type hints + docstring, so the
+# hand-written TOOLS list from the old version is gone. ---
+
+@tool
+def who_is(customer_id: str) -> dict | None:
+    """Returns the customer's identity: name, industry, country, customer-since
+    date, internal risk class, and payment terms. Returns null if the
+    customer_id does not exist."""
+    return cl.who_is(customer_id)
 
 
-def call_tool(name: str, tool_input: dict):
-    customer_id = tool_input.get("customer_id")
-    if name == "who_is":
-        result = cl.who_is(customer_id)
-    elif name == "credit_limit":
-        result = cl.credit_limit(customer_id)
-    elif name == "current_exposure":
-        result = cl.current_exposure(customer_id)
-    elif name == "open_items_ageing":
-        as_of = pd.Timestamp(tool_input["as_of"]) if tool_input.get("as_of") else pd.Timestamp.today()
-        result = cl.open_items_ageing(customer_id, as_of)
-    elif name == "payment_behavior":
-        result = cl.payment_behavior(customer_id)
-    elif name == "blocked_orders_for":
-        result = cl.blocked_orders_for(customer_id)
-    else:
-        result = {"error": f"Unknown tool '{name}'"}
-    return _jsonable(result)
+@tool
+def credit_limit(customer_id: str) -> float | None:
+    """Returns the customer's credit limit as a number. Returns null (not 0)
+    if there is no credit record on file — a missing record must not be
+    read as zero risk."""
+    return cl.credit_limit(customer_id)
 
 
-def run_agent_loop(intro: str, creds, access_token):
-    """Runs the tool-calling loop until the model gives a final answer or MAX_ROUNDS is hit."""
-    messages = [{"role": "user", "content": intro}]
+@tool
+def current_exposure(customer_id: str) -> float | None:
+    """Returns how much the customer currently owes, including unbilled
+    orders. Returns null (not 0) if there is no credit record on file."""
+    return cl.current_exposure(customer_id)
 
-    for round_num in range(1, MAX_ROUNDS + 1):
-        response = ai.invoke_with_tools(messages, creds, access_token, DEPLOYMENT_ID, TOOLS, max_tokens=1000)
-        content = response["content"]
-        stop_reason = response["stop_reason"]
 
-        if stop_reason != "tool_use":
-            # Final answer — print it plainly, matching the old decide.py format,
-            # separate from the round-by-round tool-call log above it.
-            final_text = "\n".join(
-                block["text"].strip() for block in content
-                if block["type"] == "text" and block["text"].strip()
-            )
-            print(f"\n--- Final answer after {round_num} round(s) ---")
-            print(final_text)
-            return
+@tool
+def open_items_ageing(customer_id: str, as_of: str | None = None) -> dict:
+    """Returns the customer's unpaid invoices grouped into current/30/60/90+
+    day buckets, plus any disputed items. Real zeros mean the customer
+    genuinely owes nothing overdue — this is never null. Optionally takes
+    as_of (YYYY-MM-DD, e.g. an order's order_date) to age against; defaults
+    to today if not given."""
+    as_of_ts = pd.Timestamp(as_of) if as_of else pd.Timestamp.today()
+    result = cl.open_items_ageing(customer_id, as_of_ts)
+    result["buckets"] = {k: float(v) for k, v in result["buckets"].items()}
+    return result
 
-        for block in content:
-            if block["type"] == "text" and block["text"].strip():
-                print(f"[round {round_num}] Model says: {block['text'].strip()}")
 
-        messages.append({"role": "assistant", "content": content})
+@tool
+def payment_behavior(customer_id: str) -> dict | None:
+    """Returns the customer's payment track record: number of invoices,
+    average days late, percent paid late, worst case days late. Returns
+    null if there is no payment history at all — treat null as unproven,
+    never as a good or clean record."""
+    return cl.payment_behavior(customer_id)
 
-        tool_results = []
-        for block in content:
-            if block["type"] == "tool_use":
-                print(f"[round {round_num}] Model asked for: {block['name']}({block['input']})")
-                result = call_tool(block["name"], block["input"])
-                print(f"[round {round_num}] Answer: {result}")
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": block["id"],
-                    "content": json.dumps(result),
-                })
-        messages.append({"role": "user", "content": tool_results})
 
-    print(f"\nStopped after {MAX_ROUNDS} rounds without a final decision.")
+@tool
+def blocked_orders_for(customer_id: str) -> list:
+    """Returns a list of every order currently on hold for this customer,
+    with each order's id, value, block reason, and dates. Use this to
+    discover what's on hold when you haven't been given a specific order.
+    An empty list means nothing is on hold — this is never null."""
+    orders = cl.blocked_orders_for(customer_id)
+    for o in orders:
+        o["order_date"] = o["order_date"].date().isoformat()
+        o["requested_delivery_date"] = o["requested_delivery_date"].date().isoformat()
+    return orders
+
+
+TOOLS = [who_is, credit_limit, current_exposure, open_items_ageing, payment_behavior, blocked_orders_for]
+
+
+def run_agent_with_logging(agent, intro: str, recursion_limit: int):
+    """Streams the agent graph step by step instead of just invoking it, so
+    we can print each round the same way the old hand-rolled loop did:
+    what the model said, which tool it called with what args, and what came
+    back. Returns the final structured_response once the graph finishes."""
+    round_num = 0
+    structured_response = None
+
+    for step in agent.stream(
+        {"messages": [("user", intro)]},
+        config={"recursion_limit": recursion_limit},
+        stream_mode="updates",
+    ):
+        for node_name, node_output in step.items():
+            if node_name == "agent":
+                round_num += 1
+                msg = node_output["messages"][-1]
+                if msg.content:
+                    print(f"[round {round_num}] Model says: {msg.content}")
+                for tc in (msg.tool_calls or []):
+                    print(f"[round {round_num}] Model asked for: {tc['name']}({tc['args']})")
+            elif node_name == "tools":
+                for msg in node_output["messages"]:
+                    print(f"[round {round_num}] Answer: {msg.content}")
+            elif node_name == "generate_structured_response":
+                structured_response = node_output["structured_response"]
+
+    return structured_response
 
 
 def run(order_id: str | None, customer_id: str | None):
@@ -154,6 +122,7 @@ def run(order_id: str | None, customer_id: str | None):
 
     creds = ai.load_credentials()
     access_token = ai.get_access_token(creds)
+    llm = AICoreClaudeChat(creds=creds, access_token=access_token, deployment_id=DEPLOYMENT_ID, max_tokens=1000)
 
     if order_id is not None:
         order = cl.find_blocked_order(order_id)
@@ -169,39 +138,36 @@ def run(order_id: str | None, customer_id: str | None):
             f"customer_id {order['customer_id']}.\n\n"
             "You are a credit analyst. Use the available tools to investigate this "
             "customer before deciding. Ask for whatever information you need — you "
-            "do not have to use every tool.\n\n"
-            "When you are ready, reply with ONLY the block below — no headings, "
-            "no tables, no analysis, no commentary before or after — and do not "
-            "call any more tools after giving it:\n"
-            "Decision: <RELEASE or HOLD>\n"
-            "Confidence: <High, Medium, or Low>\n"
-            "Reason: <one or two sentences>"
+            "do not have to use every tool."
         )
+
+        agent = create_react_agent(llm, TOOLS, response_format=CreditDecision)
+        decision: CreditDecision = run_agent_with_logging(agent, intro, recursion_limit=MAX_ROUNDS * 2)
+        print(f"\n--- Decision for {order['order_id']} ---")
+        print(decision.model_dump_json(indent=2))
+
     else:
         if cl.who_is(customer_id) is None:
             print(f"No customer found with customer_id '{customer_id}'.")
             return
 
-        # Nothing pre-resolved — the model has to find its own blocked
-        # orders and decide what it needs from there.
         intro = (
             f"Customer_id {customer_id}.\n\n"
             "You are a credit analyst. This customer may have one or more orders "
             "on hold. Use the available tools to find out what's blocked and "
-            "investigate whatever you need before deciding.\n\n"
-            "When you are ready, reply with ONLY the decision block(s) below — "
-            "no headings, no tables, no analysis, no commentary before or after. "
-            "One block per blocked order, in exactly this format, and do not "
-            "call any more tools after giving your final answer:\n"
-            "Order: <order_id>\n"
-            "Decision: <RELEASE or HOLD>\n"
-            "Confidence: <High, Medium, or Low>\n"
-            "Reason: <one or two sentences>\n"
-            "(repeat for each blocked order, if there is more than one — nothing else)\n"
-            "If there are no blocked orders, reply with just: No blocked orders."
+            "investigate whatever you need before deciding. Return one decision "
+            "per blocked order, with its order_id set. If there are no blocked "
+            "orders, return an empty decisions list."
         )
 
-    run_agent_loop(intro, creds, access_token)
+        agent = create_react_agent(llm, TOOLS, response_format=CreditDecisions)
+        decisions: CreditDecisions = run_agent_with_logging(agent, intro, recursion_limit=MAX_ROUNDS * 2)
+        if not decisions.decisions:
+            print("No blocked orders.")
+        else:
+            for d in decisions.decisions:
+                print(f"\n--- Decision for {d.order_id} ---")
+                print(d.model_dump_json(indent=2))
 
 
 if __name__ == "__main__":
